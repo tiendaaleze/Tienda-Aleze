@@ -431,7 +431,7 @@ function onPromoImgSelect(e) {
       // del sistema que hacia esto. Ahora sube a Storage igual que producto/categoria/fotos
       // extra, consistente con el resto — y de paso, sin recorte forzado (preserva
       // proporcion). 200px es de sobra para esta miniatura, que nunca se ve mas grande.
-      const ratioPromo = Math.min(200 / img.width, 200 / img.height, 1);
+  const ratioPromo = Math.min(900 / img.width, 900 / img.height, 1);
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width * ratioPromo);
       canvas.height = Math.round(img.height * ratioPromo);
