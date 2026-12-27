@@ -704,7 +704,7 @@ async function procesarVenta() {
   // antes en vez de un poco despues, mas seguro para el negocio que lo contrario). Viaja en
   // el mismo lote atomico que el resto de la venta — nunca queda descontado sin registrarse.
   const _promosConLimiteEnVenta = DB.promociones.filter(p => {
-    if (!_promoVigente(p) && p.limite > 0)) return false;
+    if (!(_promoVigente(p) && p.limite > 0)) return false;
     if (p.packProdId) return cart.some(i => i.prodId === p.packProdId);
     return cart.some(i => i.prodId == p.prod1);
   });
