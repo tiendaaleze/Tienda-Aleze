@@ -130,10 +130,31 @@ function _envolverTodosClientes() {
 function sedeAdminEfectiva() {
   return 'principal';
 }
-// Promo por sede: liquidar stock concentrado en un local sin forzar traslado innecesario.
-// sedeId vacio = todas las sedes (default, compatible con promos ya creadas).
+// Después (lo anterior + esto debajo):
 function _promoAplicaSede(promo, sede) {
   return !promo.sedeId || promo.sedeId === sede;
+}
+// ── Vigencia de una promocion: activa Y dentro de su rango (desde <= hoy <= hasta). Una sola
+// regla para POS, tienda publica, pedidos online y lista de promos — antes cada sitio repetia
+// "activa && hasta >= hoy" y ninguno miraba "desde", por eso una promo programada a futuro ya
+// corria hoy. Una promo sin "desde" (guardada antes de que existiera el campo) cuenta como ya
+// iniciada, igual que antes. Solo LEE: no escribe ni sincroniza nada.
+function _promoVigente(p, hoy) {
+  hoy = hoy || today();
+  return !!(p && p.activa && p.hasta >= hoy && (!p.desde || p.desde <= hoy));
+}
+// true si un producto-combo NO debe mostrarse ni venderse hoy: pausado a mano (promoActiva ===
+// false, como siempre) o su promocion no esta vigente (todavia no empieza, ya termino, o pausada).
+// Sin promocion asociada (o datos aun no cargados) cae al comportamiento de siempre: solo
+// mira la marca manual — nunca oculta un combo por falta de datos.
+function _comboInactivo(p) {
+  if (!p) return false;
+  if (p.promoActiva === false) return true;
+  if (!p.esCombo) return false;
+  const promos = (DB.promociones || []).filter(pr => pr.packProdId === p.id);
+  if (!promos.length) return false;
+  const hoy = today();
+  return !promos.some(pr => _promoVigente(pr, hoy));
 }
 // ── Fidelización: puntos ganados por ítem, respetando el multiplicador de su categoría ──
 // (categorías sin multiplicadorPuntos configurado usan 1x — no rompe nada existente).
@@ -673,7 +694,7 @@ function calcComboDescuento(cartRef, sede) {
   // Returns { total: number, lineas: [{nombre, sets, descuento}] }
   cartRef = cartRef || cart;
   sede = sede || currentUserSedeId || 'principal';
-  const promoActivas = DB.promociones.filter(p => p.activa && p.hasta >= today() && p.prod2 && _promoAplicaSede(p, sede));
+  const promoActivas = DB.promociones.filter(p => _promoVigente(p) && p.prod2 && _promoAplicaSede(p, sede));
   let totalDesc = 0;
   const lineas = [];
   promoActivas.forEach(promo => {
@@ -705,7 +726,7 @@ function calcDescuentoCantidad(cartRef, sede) {
   cartRef = cartRef || cart;
   sede = sede || currentUserSedeId || 'principal';
   const promoActivas = DB.promociones.filter(p =>
-    p.activa && p.hasta >= today() &&
+    _promoVigente(p) &&
     (p.tipo === '2x1' || p.tipo === '3x2') &&
     p.cantidadRequerida > 1 &&
     _promoAplicaSede(p, sede)
@@ -746,7 +767,7 @@ function calcRecargoPorLimitePromo(cartRef, sede) {
   cartRef = cartRef || cart;
   sede = sede || currentUserSedeId || 'principal';
   const promoActivas = DB.promociones.filter(p =>
-    p.activa && p.hasta >= today() && p.tipo === 'descuento' && p.maxPorVenta > 0 && _promoAplicaSede(p, sede)
+   _promoVigente(p) && p.tipo === 'descuento' && p.maxPorVenta > 0 && _promoAplicaSede(p, sede)
   );
   let totalRecargo = 0;
   const lineas = [];
