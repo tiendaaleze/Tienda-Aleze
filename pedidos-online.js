@@ -495,7 +495,7 @@ function _dialogoPagoOnline(nombre, callback) {
 // item.subtotalFinal — así, aunque calcRecargoPorLimitePromo() internamente lea item.precio
 // para un caso puntual, nunca opera sobre un valor que vino del cliente.
 function _recalcularTotalRealPedido(items, buscarProducto) {
-  const promoActivas = (DB.promociones || []).filter(pr => pr.activa && pr.hasta >= today() && _promoAplicaSede(pr, 'principal'));
+  const promoActivas = (DB.promociones || []).filter(pr => _promoVigente(pr) && _promoAplicaSede(pr, 'principal'));
   const itemsPrecioReal = (items || []).map(item => {
     const prodReal = buscarProducto(item.prodId);
     let precioReal = prodReal ? (prodReal.precio || 0) : (item.precio || 0); // producto ya no existe: caso ya manejado aparte (confirmarEntregaPedido lanza error antes de llegar acá), valor de respaldo inofensivo
