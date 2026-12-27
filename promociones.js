@@ -270,7 +270,7 @@ function renderPromociones() {
     <td>${(p.tipo==='2x1'||p.tipo==='3x2') ? '—' : sol(p.precioOrig)}</td>
     <td style="color:var(--accent);font-weight:700">${(p.tipo==='2x1'||p.tipo==='3x2') ? `Compra ${p.cantidadRequerida} paga ${p.cantidadAPagar}` : sol(p.precioPromo)}</td>
     <td style="font-size:0.8rem">${formatDate(p.desde)} - ${formatDate(p.hasta)}</td>
-    <td><span class="badge badge-${p.activa && p.hasta>=today()?'green':'gray'}">${p.activa && p.hasta>=today()?'Activa':'Inactiva'}</span></td>
+   <td><span class="badge badge-${_promoVigente(p)?'green':(p.activa && p.desde > today() ? 'blue':'gray')}">${_promoVigente(p)?'Activa':(p.activa && p.desde > today() ? 'Programada':'Inactiva')}</span></td>
     <td style="white-space:nowrap">
       <button class="btn btn-outline btn-xs" onclick="editarPromocion(${p.id})">✏️ Editar</button>
       <button class="btn btn-xs btn-outline" onclick="togglePromo(${p.id})">${p.activa?'⏸️':'▶️'}</button>
