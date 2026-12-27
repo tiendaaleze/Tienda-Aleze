@@ -357,7 +357,7 @@ function _getStockBadge(p) {
 
 function _getPromoTienda(p) {
   const hoy = today();
-  const promoActivas = (DB.promociones||[]).filter(pr => pr.activa && pr.hasta >= hoy && _promoAplicaSede(pr, 'principal'));
+  const promoActivas = (DB.promociones||[]).filter(pr => _promoVigente(pr, hoy) && _promoAplicaSede(pr, 'principal'));
   return p.esCombo
     ? promoActivas.find(pr => pr.packProdId === p.id)
     : promoActivas.find(pr => !pr.packProdId && pr.prod1 == p.id && !pr.prod2);
@@ -976,15 +976,15 @@ function _tndRenderHome() {
       : (_pctDesc > 0 ? `<div style="position:absolute;top:6px;left:6px;background:#EF4444;color:#fff;font-size:.76rem;font-weight:800;padding:.22rem .5rem;border-radius:5px;z-index:1;box-shadow:0 1px 4px rgba(239,68,68,.4)">-${_pctDesc}%</div>`
       : (_esNuevo ? `<div style="position:absolute;top:6px;left:6px;background:#10B981;color:#fff;font-size:.65rem;font-weight:800;padding:.15rem .4rem;border-radius:5px;z-index:1">🆕 Nuevo</div>` : ''));
     const _badgeDetalleRail = p.tieneDetalle ? `<div class="tnd-badge-detalle" style="position:absolute;top:6px;right:6px;z-index:1">🔍 Detalle</div>` : '';
-    const _botonAddRail = !((p.esCombo && p.promoActiva === false) || stockTotal(p) <= 0)
+    const _botonAddRail = !((p.esCombo && _comboInactivo(p)) || stockTotal(p) <= 0)
       ? `<button type="button" onclick="event.stopPropagation();tndAgregarCarrito(${p.id})" aria-label="Agregar ${p.nombre} al carrito" style="position:absolute;top:96px;right:6px;z-index:2;background:#7C3AED;color:#fff;border:none;border-radius:50%;width:26px;height:26px;font-size:1rem;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(124,58,237,.4)">+</button>`
       : '';
     return `<div class="tnd-rail-card" onclick="${p.tieneDetalle ? `tndVerDetalle(${p.id})` : `tndAgregarCarrito(${p.id})`}" style="cursor:pointer;flex-shrink:0;width:140px;background:${_pctDesc>0?'#FFF5F5':'#fff'};border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);position:relative;${_pctDesc>0?'border:2px solid #FCA5A5':''}">${_badgeEsquina}${_badgeDetalleRail}${_botonAddRail}${p.imagen?`<img src="${p.imagen}" style="width:100%;height:120px;object-fit:contain;background:#F3F4F6">`:`<div style="height:120px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:2rem">🏷️</div>`}<div style="padding:.5rem"><div style="font-size:.78rem;font-weight:700;color:#1f2937;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${p.nombre}</div><div style="display:flex;align-items:baseline;gap:.35rem">${_pctDesc > 0 ? `<span style="font-size:.68rem;color:#6b7280;text-decoration:line-through">S/ ${(+_precioRefRail).toFixed(2)}</span>` : ''}<span style="font-size:.82rem;font-weight:900;color:#7C3AED">S/ ${(+_precioMostrar).toFixed(2)}</span></div></div></div>`;
   };
 
   const hoy = new Date().toISOString().slice(0,10);
-const promsActivas = (DB.promociones||[]).filter(p => p.activa && p.hasta >= hoy && _promoAplicaSede(p, 'principal'));
-const prodsPromo = promsActivas.map(pr => (DB.productos||[]).find(p => p.id === (pr.packProdId || pr.prod1) && !p.oculto && stockTotal(p) > 0 && !(p.esCombo && p.promoActiva === false))).filter(Boolean);
+const promsActivas = (DB.promociones||[]).filter(p => _promoVigente(p, hoy)&& _promoAplicaSede(p, 'principal'));
+const prodsPromo = promsActivas.map(pr => (DB.productos||[]).find(p => p.id === (pr.packProdId || pr.prod1) && !p.oculto && stockTotal(p) > 0 && !(p.esCombo && _comboInactivo(p)))).filter(Boolean);
   const promosHtml = prodsPromo.length ? `<div class="tnd-section-title">🔥 Promociones activas</div><div class="tnd-scroll-wrap"><button type="button" class="tnd-arrow tnd-arrow-left" onclick="_scrollRielCats('tnd-riel-promos',-1)" aria-label="Anteriores">‹</button><div class="tnd-scroll-row" id="tnd-riel-promos">${prodsPromo.slice(0,10).map(p => _tarjetaProdRail(p, false)).join('')}</div><button type="button" class="tnd-arrow tnd-arrow-right" onclick="_scrollRielCats('tnd-riel-promos',1)" aria-label="Siguientes">›</button></div>` : '';
 
   // Categorias como riel de burbujas — reemplaza las fotos-collage con texto incrustado (ver
@@ -1319,7 +1319,7 @@ let prods = (DB.productos||[]).filter(p => {
     }
   if (buscar && !_norm(p.nombre||'').includes(_norm(buscar))) return false;
     if (p.venc && p.venc < hoy) return false;
-    if (p.esCombo && p.promoActiva === false) return false; // ocultar combos desactivados
+    if (p.esCombo && _comboInactivo(p)) return false; // ocultar combos desactivados
     return true;
   });
 
@@ -1348,7 +1348,7 @@ let prods = (DB.productos||[]).filter(p => {
 if (!_ordenSel) {
     // "Agotado" real: mismo criterio que agotado/badge en el resto del catálogo — combo
     // desactivado, o stock <= 0 para producto normal.
-    const _estaAgotado = p => p.esCombo ? (p.promoActiva === false) : stockTotal(p) <= 0;
+    const _estaAgotado = p => p.esCombo ? (_comboInactivo(p)) : stockTotal(p) <= 0;
     const destacados = prods.filter(p => !_estaAgotado(p) && (p.esCombo || !!_getPromoTienda(p)));
     const resto = prods.filter(p => !_estaAgotado(p) && !p.esCombo && !_getPromoTienda(p));
     const agotados = prods.filter(_estaAgotado);
@@ -1381,7 +1381,7 @@ if (!_ordenSel) {
   const grid = document.getElementById('tnd-grid');
   if (!grid) return;
   grid.innerHTML = prods.map(p => {
-    const agotado = (p.promoActiva === false) || stockTotal(p) <= 0;
+    const agotado = (_comboInactivo(p)) || stockTotal(p) <= 0;
     const cat = (DB.categorias||[]).find(c => c.id === p.cat);
    const icon = p.imagen
       ? `<img src="${p.imagen}" alt="${p.nombre}">`
@@ -1438,7 +1438,7 @@ function tndMostrarToast(mensaje) {
 }
 function tndAgregarCarrito(prodId) {
   const p = DB.productos.find(x => x.id === prodId);
-  if (!p || p.promoActiva === false || stockTotal(p) <= 0) return;
+  if (!p || _comboInactivo(p) || stockTotal(p) <= 0) return;
   if (p.venc && p.venc < today()) { alert('Este producto ya no está disponible.'); tndFiltrar(); return; }
   const promo = _getPromoTienda(p);
   const precio = promo && promo.precioPromo ? promo.precioPromo : p.precio;
@@ -1732,7 +1732,7 @@ if (_tndStep === 'cart') {
       const extra = _tndDetalleData?.imagenesExtra || [];
       const desc = _tndDetalleData?.descripcion || '';
       const mayor = _tndDetalleData?.precioMayor;
-      const agotado = (p.promoActiva === false) || stockTotal(p) <= 0;
+      const agotado = (_comboInactivo(p)) || stockTotal(p) <= 0;
       // CRITICO: esta vista mostraba p.precio directo, sin chequear nunca si el producto tenia
       // una promo individual activa — el carrito SI aplicaba el descuento correctamente al
       // agregar (tndDetalleAgregarCarrito ya usa _getPromoTienda), pero el precio que se veia
