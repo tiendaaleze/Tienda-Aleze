@@ -19,6 +19,21 @@ function renderProveedores() {
     </td>
   </tr>`;
   }).join('') || '<tr><td colspan="6" style="text-align:center;padding:1rem;color:var(--gray-400)">Sin proveedores</td></tr>';
+  
+  // Tarjeta informativa: total pendiente de pago a TODOS los proveedores (no depende de los filtros de
+  // arriba). Misma cuenta que la columna "Debe" de cada fila. Solo LEE DB.proveedores y escribe texto
+  // en 2 elementos; va al final y con try/catch — si algo fallara aca, la tabla ya quedo pintada.
+  try {
+    let _totDeuda = 0, _nBoletas = 0, _nProvs = 0;
+    DB.proveedores.forEach(p => {
+      const _d = Math.round((p.boletas||[]).reduce((s,b) => s + Math.max(0, (b.monto||0) - (b.pagado||0)), 0) * 100) / 100;
+      (p.boletas||[]).forEach(b => { if (Math.round(((b.monto||0) - (b.pagado||0)) * 100) / 100 > 0) _nBoletas++; });
+      if (_d > 0) { _totDeuda += _d; _nProvs++; }
+    });
+    const _elT = document.getElementById('prov-total-deuda'), _elS = document.getElementById('prov-total-deuda-sub');
+    if (_elT) _elT.textContent = sol(_totDeuda);
+    if (_elS) _elS.textContent = _nBoletas + ' boleta(s) pendiente(s) en ' + _nProvs + ' proveedor(es)';
+  } catch (e) { console.warn('renderProveedores: tarjeta de total pendiente', e); }
 }
 function limpiarFiltrosProveedores() {
   const el1 = document.getElementById('prov-buscar');
