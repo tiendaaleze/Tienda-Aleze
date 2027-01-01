@@ -579,7 +579,7 @@ window.addEventListener('error', function(e) {
             <button type="button" class="btn btn-primary btn-sm" onclick="abrirModalProveedor()">+ Nuevo Proveedor</button>
           </div>
         </div>
-              <div class="grid-3" style="margin-bottom:.75rem">
+               <div class="grid-3" style="margin-bottom:.75rem">
           <div class="stat-card red">
             <div class="stat-label">Total pendiente de pago a proveedores</div>
             <div class="stat-value" id="prov-total-deuda">S/ 0.00</div>
@@ -587,6 +587,13 @@ window.addEventListener('error', function(e) {
           </div>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem;align-items:flex-end">
+          <div style="flex:1;min-width:160px">
+            <label style="font-size:.75rem;font-weight:600">Buscar proveedor</label>
+            <input type="text" class="form-control" id="prov-buscar" placeholder="Nombre proveedor..." oninput="renderProveedores()" />
+          </div>
+          <div style="flex:1;min-width:140px">
+            <label style="font-size:.75rem;font-weight:600">N° Boleta</label>
+            <input type="text" class="form-control" id="prov-buscar-boleta" placeholder="N° boleta..." oninput="renderProveedores()" />
           </div>
           <div style="flex:0 0 auto">
             <label style="font-size:.75rem;font-weight:600">&nbsp;</label>
