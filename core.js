@@ -848,11 +848,11 @@ function getAlertas(_incluirIgnoradas) {
       const key = 'stock_' + p.id;
       if (!ignoradas[key]) alertas.push({ tipo:'danger', titulo:'Stock bajo: '+p.nombre, sub:'Stock: '+_stockAqui+' '+p.unidad+' (mín: '+p.stockMin+')', key });
     }
-    if (p.venc && diasHasta(p.venc) <= diasVenc && diasHasta(p.venc) >= 0) {
+   if (p.venc && diasHasta(p.venc) <= diasVenc && diasHasta(p.venc) >= 0 && _stockAqui > 0) {
       const key = 'venc_soon_' + p.id;
       if (!ignoradas[key]) alertas.push({ tipo:'warning', titulo:'Vence pronto: '+p.nombre, sub:'Vence el '+formatDate(p.venc)+' ('+diasHasta(p.venc)+' días)', key });
     }
-    if (p.venc && diasHasta(p.venc) < 0) {
+  if (p.venc && diasHasta(p.venc) < 0 && _stockAqui > 0) {
       const key = 'venc_exp_' + p.id;
       if (!ignoradas[key]) alertas.push({ tipo:'danger', titulo:'VENCIDO: '+p.nombre, sub:'Venció el '+formatDate(p.venc), key });
     }
