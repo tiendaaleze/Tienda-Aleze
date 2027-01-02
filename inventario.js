@@ -75,8 +75,8 @@ function renderInvTable(prods) {
     const dias = diasHasta(p.venc);
     let estado = '<span class="badge badge-green">✅ OK</span>';
     if (_stockAqui <= p.stockMin) estado = '<span class="badge badge-red">⚠️ Stock bajo</span>';
-    if (p.venc && dias <= 7 && dias >= 0) estado = '<span class="badge badge-orange">⏰ Vence pronto</span>';
-    if (p.venc && dias < 0) estado = '<span class="badge badge-red">❌ Vencido</span>';
+ if (p.venc && dias <= 7 && dias >= 0 && _stockAqui > 0) estado = '<span class="badge badge-orange">⏰ Vence pronto</span>';
+    if (p.venc && dias < 0 && _stockAqui > 0) estado = '<span class="badge badge-red">❌ Vencido</span>';
     const margenPct = p.costo > 0 ? ((p.precio - p.costo) / p.costo * 100).toFixed(1) + '%' : '-';
     const margenSol = sol(p.precio - p.costo);
     return `<tr>
@@ -131,8 +131,8 @@ if (s) prods = prods.filter(p => _norm(p.nombre).includes(_norm(s)) || _norm(p.c
   if (prov) prods = prods.filter(p => _provsDeProducto(p).some(id => id == prov));
   if (marca) prods = prods.filter(p => p.marca === marca);
   if (estado === 'bajo') prods = prods.filter(p => stockEnSede(p) <= p.stockMin);
- if (estado === 'vence') prods = prods.filter(p => p.venc && diasHasta(p.venc) <= 7 && diasHasta(p.venc) >= 0);
-  if (estado === 'vencido') prods = prods.filter(p => p.venc && diasHasta(p.venc) < 0);
+ if (estado === 'vence') prods = prods.filter(p => p.venc && diasHasta(p.venc) <= 7 && diasHasta(p.venc) >= 0 && stockEnSede(p) > 0);
+  if (estado === 'vencido') prods = prods.filter(p => p.venc && diasHasta(p.venc) < 0 && stockEnSede(p) > 0);
   if (estado === 'ok') prods = prods.filter(p => stockEnSede(p) > p.stockMin && (!p.venc || diasHasta(p.venc) > 7));
   renderInvTable(prods);
 }
