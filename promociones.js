@@ -2,7 +2,7 @@
 function generarSugerenciasPromo() {
   const sugerencias = [];
   DB.productos.forEach(p => {
-    if (p.venc && diasHasta(p.venc) <= 7 && diasHasta(p.venc) >= 0) {
+   if (p.venc && diasHasta(p.venc) <= 7 && diasHasta(p.venc) >= 0 && stockEnSede(p) > 0) {
       const precioSugerido = Math.max(p.costo * 1.05, p.precio * 0.8);
       sugerencias.push({ prod: p, tipo: 'vencimiento', msg: `"${p.nombre}" vence en ${diasHasta(p.venc)} días. Precio sugerido: ${sol(precioSugerido)} (costo + 5%)` });
     }
